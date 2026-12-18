@@ -31,6 +31,11 @@ The application is containerized, deployed on Kubernetes (Minikube), and monitor
 - Backend: https://hub.docker.com/r/dhruvgoel3829/bookstore-backend
 - Frontend: https://hub.docker.com/r/dhruvgoel3829/bookstore-frontend
 
+**Published image digests (verified via Docker Hub API):**
+
+- `dhruvgoel3829/bookstore-backend:v1` → `sha256:93b08bcd1a9cf1309746c59a3805b9acc6689711b714caf0513249648c00f90e` (compressed size 50,431,124 bytes)
+- `dhruvgoel3829/bookstore-frontend:v1` → `sha256:8cc9a6dfca1c2b55be0a4eeb99d6422c4456cbae5cebc95effec3aa6b37193c8` (compressed size 28,839,351 bytes)
+
 ### Dockerfile highlights
 
 - **`backend/Dockerfile`**: multi-stage (`node:20-alpine` builder → `node:20-alpine` runtime), installs production deps only (`npm install --omit=dev`), runs as non-root user `nodejs`, has a `HEALTHCHECK` on `/health`. (The starter repo had no `package-lock.json`, so `npm install` is used instead of `npm ci`.)

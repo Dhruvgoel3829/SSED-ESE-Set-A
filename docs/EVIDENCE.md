@@ -2,6 +2,17 @@
 
 Captured on 2026-12-18 (UTC) from the Minikube cluster used for this submission.
 
+## Docker Hub images (published and verified)
+
+| Image | Tag digest | Compressed size |
+|-------|-----------|-----------------|
+| `dhruvgoel3829/bookstore-backend:v1` | `sha256:93b08bcd1a9cf1309746c59a3805b9acc6689711b714caf0513249648c00f90e` | 50,431,124 bytes |
+| `dhruvgoel3829/bookstore-frontend:v1` | `sha256:8cc9a6dfca1c2b55be0a4eeb99d6422c4456cbae5cebc95effec3aa6b37193c8` | 28,839,351 bytes |
+
+- Verified with `https://hub.docker.com/v2/repositories/dhruvgoel3829/bookstore-backend/tags/v1/` and `.../bookstore-frontend/tags/v1/` (both present, public).
+- `crane digest dhruvgoel3829/bookstore-backend:v1` and `.../bookstore-frontend:v1` return the same digests, matching the locally built images (`docker image inspect --format "{{.Id}}"`).
+- Docker Hub URLs: https://hub.docker.com/r/dhruvgoel3829/bookstore-backend and https://hub.docker.com/r/dhruvgoel3829/bookstore-frontend
+
 ## Cluster
 
 - Minikube `v1.39.0`, driver `docker`, `--cpus=4 --memory=6144`
