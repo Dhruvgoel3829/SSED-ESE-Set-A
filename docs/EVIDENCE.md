@@ -143,7 +143,7 @@ and
 3. Sustained 500 traffic generated against `http://localhost:3300/api/books` (port-forward `svc/backend 3300:3000`; every logged batch: `last=500`, e.g. `n=130 last=500` at 06:40:52Z)
 4. Grafana rule state `pending` at the `06:39:00Z` evaluation; **`firing`** at the `06:41:00Z` evaluation (`lastEvaluation: 2026-12-18T06:41:00Z`, alert `status.state: active`, `startsAt: 2026-12-18T06:41:00Z`) → screenshot captured: `screenshots/alert-firing.png`
 5. `kubectl scale deployment postgres -n bookstore --replicas=1` → `GET /api/books` → **HTTP 200**
-6. Alert returned to **`inactive`** after the 5-minute rate window cleared (errors stopped and Postgres restored at ~06:42Z; 5m window cleared ~06:47:40Z, next evaluation `06:48:00Z`).
+6. Alert returned to **`inactive`** after the 5-minute rate window cleared - confirmed at the `06:47:00Z` evaluation (`state: inactive`, `health: ok`; errors stopped and Postgres restored ~06:42Z).
 
 Earlier run: `pending` after 51 × 500s, `firing` at `2026-12-18T05:31:00Z` (evaluated value `32.60365614950324`%), recovered to `inactive` at `2026-12-18T05:37:44Z`.
 
