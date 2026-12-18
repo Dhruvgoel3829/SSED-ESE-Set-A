@@ -469,7 +469,7 @@ kubectl logs -n monitoring prometheus-monitoring-kube-prometheus-prometheus-0
 ## Submission Links
 
 - **GitHub Repository (Fork):** https://github.com/Dhruvgoel3829/SSED-ESE-Set-A
-- **Pull Request:** [Create PR to instructor repo after completing all tasks]
+- **Pull Request:** https://github.com/atindeRR/SSED-ESE-Set-A/pull/119
 
 ---
 
