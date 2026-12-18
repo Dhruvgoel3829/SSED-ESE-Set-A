@@ -6,11 +6,11 @@ Captured on 2026-12-18 (UTC) from the Minikube cluster used for this submission.
 
 | Image | Tag digest | Compressed size |
 |-------|-----------|-----------------|
-| `dhruvgoel3829/bookstore-backend:v1` | `sha256:93b08bcd1a9cf1309746c59a3805b9acc6689711b714caf0513249648c00f90e` | 50,431,124 bytes |
-| `dhruvgoel3829/bookstore-frontend:v1` | `sha256:8cc9a6dfca1c2b55be0a4eeb99d6422c4456cbae5cebc95effec3aa6b37193c8` | 28,839,351 bytes |
+| `dhruvgoel3829/bookstore-backend:v1` | `sha256:8763680edbc3b4185ee82b99fdcce6659f5ad6807927c259b71cf6093dfb9516` | 50,431,253 bytes |
+| `dhruvgoel3829/bookstore-frontend:v1` | `sha256:d7c542d1bc1500cc1a7c8e9b5e657277aff93e733ac6db0cc13d032e7fa8986f` | 28,839,347 bytes |
 
+- Digests above are the current images after the two starter-code fixes (frontend rebuilt 06:34Z, backend rebuilt 06:37Z on 2026-12-18) and were re-verified via Docker Hub API tags `v1`.
 - Verified with `https://hub.docker.com/v2/repositories/dhruvgoel3829/bookstore-backend/tags/v1/` and `.../bookstore-frontend/tags/v1/` (both present, public).
-- `crane digest dhruvgoel3829/bookstore-backend:v1` and `.../bookstore-frontend:v1` return the same digests, matching the locally built images (`docker image inspect --format "{{.Id}}"`).
 - Docker Hub URLs: https://hub.docker.com/r/dhruvgoel3829/bookstore-backend and https://hub.docker.com/r/dhruvgoel3829/bookstore-frontend
 
 ## Cluster
@@ -24,13 +24,13 @@ Captured on 2026-12-18 (UTC) from the Minikube cluster used for this submission.
 ### `kubectl get pods -n bookstore`
 
 ```text
-NAME                        READY   STATUS    RESTARTS      AGE   IP             NODE       NOMINATED NODE   READINESS GATES
-backend-7cbbb5d89-8d8tb     1/1     Running   5 (30m ago)   32m   10.244.0.10    minikube   <none>           <none>
-backend-7cbbb5d89-g7spg     1/1     Running   5 (30m ago)   32m   10.244.0.11    minikube   <none>           <none>
-backend-7cbbb5d89-v4lvl     1/1     Running   6 (29m ago)   32m   10.244.0.9     minikube   <none>           <none>
-frontend-7c55bbbf59-5x856   1/1     Running   0             32m   10.244.0.13    minikube   <none>           <none>
-frontend-7c55bbbf59-9jgq9   1/1     Running   0             32m   10.244.0.12    minikube   <none>           <none>
-postgres-67b6d868d7-ptq68   1/1     Running   0             53s   10.244.0.21    minikube   <none>           <none>
+NAME                        READY   STATUS    RESTARTS   AGE
+backend-8575d6fb54-4pnf4    1/1     Running   0          4m40s
+backend-8575d6fb54-wxhnl    1/1     Running   0          4m34s
+backend-8575d6fb54-xj7z9    1/1     Running   0          4m47s
+frontend-84b6f778db-4glx6   1/1     Running   0          8m21s
+frontend-84b6f778db-j8mmt   1/1     Running   0          8m14s
+postgres-67b6d868d7-9ld4x   1/1     Running   0          12s
 ```
 
 ### `kubectl get svc,pvc,ingress -n bookstore`
@@ -136,14 +136,41 @@ and
 - Minimum-traffic guard: the `and (sum(rate(http_requests_total[5m])) > 0.01)` clause suppresses evaluation when traffic is near zero, and `noDataState: OK` prevents false alerts when there is no data.
 - Exported provisioning payload: `monitoring/grafana-alert-rule.json`
 
-### Alert simulation (demonstrated)
+### Alert simulation (final verified run — 2026-12-18 UTC)
 
-1. `kubectl scale deployment postgres -n bookstore --replicas=0`
-2. `GET /api/books` returned **HTTP 500**
-3. Traffic batch 1 (45 s): `500s=51 200s=0` → alert state **pending**
-4. Traffic batch 2 (100 s): `500s=106 200s=0` → alert state **firing** (`activeAt: 2026-12-18T05:31:00Z`, instance state `Alerting`, evaluated value `32.60365614950324`%)
-5. `kubectl scale deployment postgres -n bookstore --replicas=1` → `GET /api/books` returned **HTTP 200**
-6. Alert returned to **inactive** once the 5m rate window cleared — confirmed at `2026-12-18T05:37:44Z` (`state: inactive`, `health: ok`)
+1. `kubectl scale deployment postgres -n bookstore --replicas=0` (~06:38Z)
+2. `GET /api/books` → **HTTP 500**; all 3 backend pods stayed `Running` with **0 restarts** (backend resilience fix)
+3. Sustained 500 traffic generated against `http://localhost:3300/api/books` (port-forward `svc/backend 3300:3000`; every logged batch: `last=500`, e.g. `n=130 last=500` at 06:40:52Z)
+4. Grafana rule state `pending` at the `06:39:00Z` evaluation; **`firing`** at the `06:41:00Z` evaluation (`lastEvaluation: 2026-12-18T06:41:00Z`, alert `status.state: active`, `startsAt: 2026-12-18T06:41:00Z`) → screenshot captured: `screenshots/alert-firing.png`
+5. `kubectl scale deployment postgres -n bookstore --replicas=1` → `GET /api/books` → **HTTP 200**
+6. Alert returned to **`inactive`** after the 5-minute rate window cleared (errors stopped and Postgres restored at ~06:42Z; 5m window cleared ~06:47:40Z, next evaluation `06:48:00Z`).
+
+Earlier run: `pending` after 51 × 500s, `firing` at `2026-12-18T05:31:00Z` (evaluated value `32.60365614950324`%), recovered to `inactive` at `2026-12-18T05:37:44Z`.
+
+### Backend resilience during DB outage (verified)
+
+- With Postgres scaled to 0: `kubectl get pods -n bookstore -l app=backend` → all 3 pods `1/1 Running`, restarts `0`; `GET /api/books` → HTTP 500.
+- With Postgres restored to 1: `GET /api/books` → HTTP 200; all pods still `Running`, restarts `0`.
+- Root cause fix: `backend/src/server.js` now handles `pg.Pool` `'error'` events and retries `initDb()` in the background after `app.listen()` (instead of exiting the process when the DB is unavailable).
+
+## Fixes applied to starter code
+
+- `frontend/Dockerfile`: `ARG VITE_API_URL=http://backend:3000` → `ARG VITE_API_URL=` (empty). Previously `http://backend:3000` was baked into the browser bundle by Vite, which the user's browser cannot resolve.
+- `frontend/src/main.jsx`: added `const API_BASE = import.meta.env.VITE_API_URL || '';` and fetches `${API_BASE}/api/books` and `${API_BASE}/api/orders` (same-origin; Nginx proxies `/api/` to the `backend` Service).
+- `backend/src/server.js`: added `pool.on('error', ...)` and non-blocking `ensureDb()` retry loop as described above.
+
+## Screenshots (`docs/screenshots/`)
+
+1. `kubectl-get-pods.png` — all application pods Running/Ready
+2. `kubectl-get-svc.png` — services `backend`, `frontend`, `postgres`
+3. `kubectl-get-pvc.png` — PVC `postgres-pvc` Bound
+4. `app-frontend.png` — Bookstore UI with books loaded
+5. `api-books.png` — `GET /api/books` output
+6. `api-orders.png` — `POST /api/orders` output
+7. `prometheus-targets.png` — backend scrape targets UP
+8. `grafana-dashboard.png` — Online Bookstore Monitoring dashboard (4 panels)
+9. `grafana-alert.png` — High 5xx Error Rate alert rule
+10. `alert-firing.png` — alert rule Firing during the Postgres outage
 
 ### PrometheusRule (in-cluster Prometheus alerting, `monitoring/alertrule.yaml`)
 

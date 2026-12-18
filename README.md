@@ -33,13 +33,14 @@ The application is containerized, deployed on Kubernetes (Minikube), and monitor
 
 **Published image digests (verified via Docker Hub API):**
 
-- `dhruvgoel3829/bookstore-backend:v1` → `sha256:93b08bcd1a9cf1309746c59a3805b9acc6689711b714caf0513249648c00f90e` (compressed size 50,431,124 bytes)
-- `dhruvgoel3829/bookstore-frontend:v1` → `sha256:8cc9a6dfca1c2b55be0a4eeb99d6422c4456cbae5cebc95effec3aa6b37193c8` (compressed size 28,839,351 bytes)
+- `dhruvgoel3829/bookstore-backend:v1` → `sha256:8763680edbc3b4185ee82b99fdcce6659f5ad6807927c259b71cf6093dfb9516` (compressed size 50,431,253 bytes)
+- `dhruvgoel3829/bookstore-frontend:v1` → `sha256:d7c542d1bc1500cc1a7c8e9b5e657277aff93e733ac6db0cc13d032e7fa8986f` (compressed size 28,839,347 bytes)
 
-### Dockerfile highlights
+### Dockerfile & starter-code highlights
 
 - **`backend/Dockerfile`**: multi-stage (`node:20-alpine` builder → `node:20-alpine` runtime), installs production deps only (`npm install --omit=dev`), runs as non-root user `nodejs`, has a `HEALTHCHECK` on `/health`. (The starter repo had no `package-lock.json`, so `npm install` is used instead of `npm ci`.)
-- **`frontend/Dockerfile`**: multi-stage (`node:20-alpine` builder runs `vite build`, then `nginx:alpine` serves `/usr/share/nginx/html` with the supplied `nginx.conf` which proxies `/api/` and `/metrics` to `backend:3000`).
+- **`backend/src/server.js` fix**: added `pool.on('error', ...)` so dropped Postgres connections no longer crash the process, and database initialization now retries in the background after the HTTP server starts. During a DB outage backend pods stay `Running` (0 restarts) and return **HTTP 500**; they recover to **200** automatically when Postgres returns.
+- **`frontend/Dockerfile`** + **`frontend/src/main.jsx` fix**: multi-stage (`node:20-alpine` builder runs `vite build`, then `nginx:alpine` serves `/usr/share/nginx/html` with the supplied `nginx.conf` which proxies `/api/` and `/metrics` to `backend:3000`). The build arg `VITE_API_URL` now defaults to empty and the app resolves `const API_BASE = import.meta.env.VITE_API_URL || ''`, calling `/api/books` and `/api/orders` same-origin so Nginx proxies them (previously `http://backend:3000` was baked into the browser bundle and was unreachable from the browser).
 
 ---
 
@@ -250,7 +251,7 @@ and
 
 **Avoiding false alerts / minimum traffic:** the `and (sum(rate(http_requests_total[5m])) > 0.01)` clause requires at least 0.01 requests/sec total traffic, so the rule never evaluates to a firing state on an idle service. `noDataState: OK` also ensures no alert when there is no data.
 
-**Demonstrated test:** scaled Postgres to 0 so `GET /api/books` returned HTTP 500, generated sustained traffic (batch 1: 51 × 500 → state `pending`; batch 2: 106 × 500 → state `firing` at `2026-12-18T05:31:00Z`, instance state `Alerting`, evaluated value ≈ **32.6%**), then scaled Postgres back to 1 (`GET /api/books` → HTTP 200). The alert resolves after the 5-minute rate window clears.
+**Demonstrated test (final verified run, 2026-12-18 UTC):** scaled Postgres to 0 (`kubectl scale deployment postgres -n bookstore --replicas=0`); `GET /api/books` returned HTTP 500 while all 3 backend pods stayed `Running` with 0 restarts; generated sustained 500 traffic (~2 req/s). Rule state: `inactive` → `pending` at `06:39:00Z` eval → **`firing`** at `06:41:00Z` (`activeAt: 2026-12-18T06:41:00Z`, instance state `Alerting`). Then scaled Postgres back to 1 (`GET /api/books` → HTTP 200) and stopped traffic; the rule returned to `inactive` after the 5-minute rate window cleared. Screenshot: [`docs/screenshots/alert-firing.png`](docs/screenshots/alert-firing.png). (An earlier run fired at `05:31:00Z`, evaluated value ≈ 32.6%.)
 
 ### PrometheusRule (in-cluster Prometheus alerting) — `High5xxErrorRate`
 
@@ -357,24 +358,25 @@ Detailed command output is saved in [`docs/EVIDENCE.md`](docs/EVIDENCE.md). Summ
 - Ingress path verified with `Host: bookstore.local` (HTTP 200 for `/` and `/api/books`).
 - Prometheus target for `serviceMonitor/bookstore/bookstore-backend/0` is **up** on all 3 backend pods.
 - Grafana dashboard **Online Bookstore Monitoring** imported (uid `bookstore-monitoring`) and moved to folder **Online Bookstore**.
-- Grafana alert rule **High 5xx Error Rate** evaluated `ok` and transitioned `pending` → `firing` during the Postgres outage test (value ≈ 32.6%), then recovered after Postgres was restored.
+- Grafana alert rule **High 5xx Error Rate** was verified during the Postgres outage test: state `pending` at `06:39:00Z`, `firing` at `06:41:00Z`, then recovered to `inactive` after Postgres was restored.
+- Image digests above are for the fixed images (frontend rebuilt 06:34Z, backend rebuilt 06:37Z).
 
----
+### Screenshots
 
-## Screenshots Required
+Captured from the live cluster/UI in [`docs/screenshots/`](docs/screenshots/):
 
-Place UI screenshots in `docs/screenshots/`:
-
-1. `kubectl-get-pods.png` — All application pods Running/Ready
-2. `kubectl-get-svc.png` — Services listed
-3. `kubectl-get-pvc.png` — PVC Bound
-4. `app-frontend.png` — Bookstore UI with books
-5. `api-books.png` — `/api/books` output
-6. `api-orders.png` — `POST /api/orders` output
-7. `prometheus-targets.png` — Backend target UP
-8. `grafana-dashboard.png` — All 4 panels with data
-9. `grafana-alert.png` — Alert rule configured
-10. `alert-firing.png` — Alert firing during the DB outage test
+| # | Preview | File / what it shows |
+|---|---------|----------------------|
+| 1 | ![kubectl get pods](docs/screenshots/kubectl-get-pods.png) | [`kubectl-get-pods.png`](docs/screenshots/kubectl-get-pods.png) — All 6 application pods Running/Ready |
+| 2 | ![kubectl get svc](docs/screenshots/kubectl-get-svc.png) | [`kubectl-get-svc.png`](docs/screenshots/kubectl-get-svc.png) — Services `backend`, `frontend`, `postgres` |
+| 3 | ![kubectl get pvc](docs/screenshots/kubectl-get-pvc.png) | [`kubectl-get-pvc.png`](docs/screenshots/kubectl-get-pvc.png) — PVC `postgres-pvc` Bound |
+| 4 | ![Frontend UI](docs/screenshots/app-frontend.png) | [`app-frontend.png`](docs/screenshots/app-frontend.png) — Bookstore UI showing seeded books |
+| 5 | ![API books](docs/screenshots/api-books.png) | [`api-books.png`](docs/screenshots/api-books.png) — `GET /api/books` output |
+| 6 | ![API orders](docs/screenshots/api-orders.png) | [`api-orders.png`](docs/screenshots/api-orders.png) — `POST /api/orders` output |
+| 7 | ![Prometheus targets](docs/screenshots/prometheus-targets.png) | [`prometheus-targets.png`](docs/screenshots/prometheus-targets.png) — Backend scrape targets UP |
+| 8 | ![Grafana dashboard](docs/screenshots/grafana-dashboard.png) | [`grafana-dashboard.png`](docs/screenshots/grafana-dashboard.png) — "Online Bookstore Monitoring" dashboard, 4 panels |
+| 9 | ![Grafana alert rule](docs/screenshots/grafana-alert.png) | [`grafana-alert.png`](docs/screenshots/grafana-alert.png) — Alert rule configured |
+| 10 | ![Alert firing](docs/screenshots/alert-firing.png) | [`alert-firing.png`](docs/screenshots/alert-firing.png) — Alert rule Firing during Postgres outage |
 
 ---
 
@@ -411,7 +413,8 @@ SSED-ESE-Set-A/
 ├── prometheus/
 │   └── prometheus.yml
 ├── docs/
-│   └── EVIDENCE.md
+│   ├── EVIDENCE.md
+│   └── screenshots/
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
@@ -432,8 +435,10 @@ kubectl describe pod -n bookstore <pod-name>
 
 ```bash
 kubectl logs -n bookstore deployment/backend
-# Check DATABASE_URL and PostgreSQL connectivity
-# Note: backend exits at startup if Postgres is not reachable; wait for Postgres to be Ready first.
+# Check DATABASE_URL and PostgreSQL connectivity.
+# The backend now starts listening immediately and retries DB init in the
+# background (with a pool 'error' handler), returning HTTP 500 until Postgres
+# is reachable - it does not exit on a transient DB outage.
 ```
 
 ### Slow in-cluster image pulls
