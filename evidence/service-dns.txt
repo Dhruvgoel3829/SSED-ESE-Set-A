@@ -1,0 +1,15 @@
+$ kubectl exec -n bookstore deploy/backend -- printenv DATABASE_URL   (password masked)
+postgresql://bookstore:****@postgres:5432/bookstore
+
+$ kubectl exec -n bookstore deploy/backend -- printenv PORT
+3000
+
+$ kubectl get configmap bookstore-config -n bookstore -o jsonpath="{.data}"
+{"DB_HOST":"postgres","DB_NAME":"bookstore","PORT":"3000"}
+
+$ kubectl exec -n bookstore deploy/backend -- nslookup postgres.bookstore.svc.cluster.local
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+Name:	postgres.bookstore.svc.cluster.local
+Address: 10.109.195.155

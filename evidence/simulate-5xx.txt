@@ -1,0 +1,31 @@
+[06:38:19Z] scaling postgres to 0 (simulated database outage)
+$ kubectl scale deployment postgres -n bookstore --replicas=0
+deployment.apps/postgres scaled
+[06:38:24Z] GET /api/books -> HTTP 500 (all 3 backend pods still Running, 0 restarts)
+[06:38:52Z] sustained 500 traffic started (timestamps below are local IST = UTC+5:30)
+  12:08:52 n=10 last=500
+  12:09:03 n=20 last=500
+  12:09:12 n=30 last=500
+  12:09:22 n=40 last=500
+  12:09:33 n=50 last=500
+  12:09:42 n=60 last=500
+  12:09:52 n=70 last=500
+  12:10:03 n=80 last=500
+  12:10:12 n=90 last=500
+  12:10:23 n=100 last=500
+  12:10:32 n=110 last=500
+  12:10:42 n=120 last=500
+  12:10:52 n=130 last=500
+  12:11:03 n=140 last=500
+  12:11:13 n=150 last=500
+  12:11:22 n=160 last=500
+  12:11:33 n=170 last=500
+  12:11:43 n=180 last=500
+  12:11:52 n=190 last=500
+  12:12:02 n=200 last=500
+[06:41:00Z] Grafana alert rule "High 5xx Error Rate": pending (06:39:00Z eval) -> firing (06:41:00Z eval, activeAt 2026-12-18T06:41:00Z)
+[06:42:30Z] restoring postgres
+$ kubectl scale deployment postgres -n bookstore --replicas=1
+deployment.apps/postgres scaled
+[06:42:40Z] GET /api/books -> HTTP 200 (backend pods Running, 0 restarts)
+[06:47:00Z] Grafana alert rule "High 5xx Error Rate" -> inactive (health: ok, after 5m rate window cleared)

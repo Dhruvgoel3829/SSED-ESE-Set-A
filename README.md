@@ -134,7 +134,7 @@ minikube ip
 | Frontend (Bookstore UI) | http://bookstore.local/ | http://localhost:8081/ |
 | Backend API — Books | http://bookstore.local/api/books | http://localhost:3300/api/books |
 | Backend API — Orders | http://bookstore.local/api/orders | http://localhost:3300/api/orders |
-| Backend API — Health | http://bookstore.local/health | http://localhost:3300/health |
+| Backend API — Health | — (frontend nginx proxies only `/api/` and `/metrics`; use backend port-forward) | http://localhost:3300/health |
 | Backend API — Metrics | http://bookstore.local/metrics | http://localhost:3300/metrics |
 
 ### API Verification

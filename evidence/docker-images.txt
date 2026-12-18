@@ -1,0 +1,39 @@
+$ docker buildx imagetools inspect dhruvgoel3829/bookstore-backend:v1
+Name:      docker.io/dhruvgoel3829/bookstore-backend:v1
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:8763680edbc3b4185ee82b99fdcce6659f5ad6807927c259b71cf6093dfb9516
+           
+Manifests: 
+  Name:        docker.io/dhruvgoel3829/bookstore-backend:v1@sha256:2004ffa99eca62fde4918d6b3dae66f00a2709704782b478f20e2f22228cf811
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+               
+  Name:        docker.io/dhruvgoel3829/bookstore-backend:v1@sha256:0074c1c84c17bb1f4a24a2279850b30672afeeddcf58f3b53421651ad7f465d5
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:2004ffa99eca62fde4918d6b3dae66f00a2709704782b478f20e2f22228cf811
+    vnd.docker.reference.type:   attestation-manifest
+
+$ docker buildx imagetools inspect dhruvgoel3829/bookstore-frontend:v1
+Name:      docker.io/dhruvgoel3829/bookstore-frontend:v1
+MediaType: application/vnd.oci.image.index.v1+json
+Digest:    sha256:d7c542d1bc1500cc1a7c8e9b5e657277aff93e733ac6db0cc13d032e7fa8986f
+           
+Manifests: 
+  Name:        docker.io/dhruvgoel3829/bookstore-frontend:v1@sha256:5b15dc7b4c52ab7c8da23b634abcc8dfc2a843aec04e9e1ca6d3d8f6592755f8
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    linux/amd64
+               
+  Name:        docker.io/dhruvgoel3829/bookstore-frontend:v1@sha256:97a67730b68005194e0d62b9fec9a0ea5c4184877dfa8b2e42b27b00f3de978f
+  MediaType:   application/vnd.oci.image.manifest.v1+json
+  Platform:    unknown/unknown
+  Annotations: 
+    vnd.docker.reference.digest: sha256:5b15dc7b4c52ab7c8da23b634abcc8dfc2a843aec04e9e1ca6d3d8f6592755f8
+    vnd.docker.reference.type:   attestation-manifest
+
+$ curl -s https://hub.docker.com/v2/repositories/dhruvgoel3829/bookstore-backend/tags/v1/
+digest=sha256:8763680edbc3b4185ee82b99fdcce6659f5ad6807927c259b71cf6093dfb9516 full_size=50431253 last_updated=2026-12-18T06:37:36.173987Z
+
+$ curl -s https://hub.docker.com/v2/repositories/dhruvgoel3829/bookstore-frontend/tags/v1/
+digest=sha256:d7c542d1bc1500cc1a7c8e9b5e657277aff93e733ac6db0cc13d032e7fa8986f full_size=28839347 last_updated=2026-12-18T06:34:03.675663Z

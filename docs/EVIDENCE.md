@@ -147,6 +147,16 @@ and
 
 Earlier run: `pending` after 51 × 500s, `firing` at `2026-12-18T05:31:00Z` (evaluated value `32.60365614950324`%), recovered to `inactive` at `2026-12-18T05:37:44Z`.
 
+### Raw evidence files (`evidence/`)
+
+- `evidence/api-test.txt` — `/api/books`, `POST /api/orders` (HTTP 201), `/health`
+- `evidence/docker-images.txt` — `docker buildx imagetools inspect` + Docker Hub API digests/sizes
+- `evidence/kubectl-output.txt` — nodes, pods, svc, deploy/hpa, pvc, configmap/secret, ingress, endpoints, top pods, monitoring
+- `evidence/service-dns.txt` — backend env (`DATABASE_URL`, `PORT`), ConfigMap, `nslookup postgres.bookstore.svc.cluster.local`
+- `evidence/simulate-5xx.txt` — recorded Postgres outage test (500s → alert pending/firing → restore → inactive)
+- `evidence/screenshots/` — copy of the 10 screenshots in `docs/screenshots/`
+- Reproduction scripts: `scripts/generate-traffic.sh`, `scripts/simulate-5xx.sh`
+
 ### Backend resilience during DB outage (verified)
 
 - With Postgres scaled to 0: `kubectl get pods -n bookstore -l app=backend` → all 3 pods `1/1 Running`, restarts `0`; `GET /api/books` → HTTP 500.

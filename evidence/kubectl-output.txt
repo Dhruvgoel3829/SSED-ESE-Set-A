@@ -1,0 +1,76 @@
+$ kubectl get nodes -o wide
+NAME       STATUS   ROLES           AGE    VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION                             CONTAINER-RUNTIME
+minikube   Ready    control-plane   119m   v1.37.0   192.168.49.2   <none>        Debian GNU/Linux 12 (bookworm)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+$ kubectl get pods -n bookstore -o wide
+NAME                        READY   STATUS    RESTARTS   AGE   IP            NODE       NOMINATED NODE   READINESS GATES
+backend-8575d6fb54-4pnf4    1/1     Running   0          18m   10.244.0.26   minikube   <none>           <none>
+backend-8575d6fb54-wxhnl    1/1     Running   0          18m   10.244.0.27   minikube   <none>           <none>
+backend-8575d6fb54-xj7z9    1/1     Running   0          18m   10.244.0.25   minikube   <none>           <none>
+frontend-84b6f778db-4glx6   1/1     Running   0          22m   10.244.0.22   minikube   <none>           <none>
+frontend-84b6f778db-j8mmt   1/1     Running   0          22m   10.244.0.23   minikube   <none>           <none>
+postgres-67b6d868d7-9ld4x   1/1     Running   0          14m   10.244.0.28   minikube   <none>           <none>
+
+$ kubectl get svc -n bookstore
+NAME       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+backend    ClusterIP   10.99.79.232     <none>        3000/TCP   116m
+frontend   ClusterIP   10.99.107.226    <none>        80/TCP     116m
+postgres   ClusterIP   10.109.195.155   <none>        5432/TCP   116m
+
+$ kubectl get deploy,hpa -n bookstore
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/backend    3/3     3            3           116m
+deployment.apps/frontend   2/2     2            2           116m
+deployment.apps/postgres   1/1     1            1           116m
+
+NAME                                              REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/backend-hpa   Deployment/backend   cpu: 6%/70%   3         10        3          116m
+
+$ kubectl get pvc -n bookstore
+NAME           STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+postgres-pvc   Bound    pvc-01897a00-8ab6-42cf-a2b9-470e3080d67f   1Gi        RWO            standard       <unset>                 116m
+
+$ kubectl get configmap,secret -n bookstore
+NAME                         DATA   AGE
+configmap/bookstore-config   3      116m
+configmap/kube-root-ca.crt   1      116m
+
+NAME                       TYPE     DATA   AGE
+secret/bookstore-secrets   Opaque   3      116m
+
+$ kubectl get ingress -n bookstore
+NAME               CLASS   HOSTS             ADDRESS        PORTS   AGE
+frontend-ingress   nginx   bookstore.local   192.168.49.2   80      116m
+
+$ kubectl get endpoints backend postgres -n bookstore
+NAME       ENDPOINTS                                            AGE
+backend    10.244.0.25:3000,10.244.0.26:3000,10.244.0.27:3000   116m
+postgres   10.244.0.28:5432                                     116m
+
+$ kubectl top pods -n bookstore
+NAME                        CPU(cores)   MEMORY(bytes)   
+backend-8575d6fb54-4pnf4    6m           20Mi            
+backend-8575d6fb54-wxhnl    6m           20Mi            
+backend-8575d6fb54-xj7z9    7m           23Mi            
+frontend-84b6f778db-4glx6   1m           19Mi            
+frontend-84b6f778db-j8mmt   1m           19Mi            
+postgres-67b6d868d7-9ld4x   7m           19Mi
+
+$ kubectl get pods,svc -n monitoring
+NAME                                                         READY   STATUS    RESTARTS      AGE
+pod/alertmanager-monitoring-kube-prometheus-alertmanager-0   2/2     Running   2 (33m ago)   104m
+pod/monitoring-grafana-c6df9d8f6-nmm4l                       3/3     Running   3 (33m ago)   105m
+pod/monitoring-kube-prometheus-operator-6b77dd6c5b-992wh     1/1     Running   1 (33m ago)   105m
+pod/monitoring-kube-state-metrics-ff7ff689b-6kj4k            1/1     Running   2 (33m ago)   105m
+pod/monitoring-prometheus-node-exporter-j2wqb                1/1     Running   1 (33m ago)   105m
+pod/prometheus-monitoring-kube-prometheus-prometheus-0       2/2     Running   2 (33m ago)   104m
+
+NAME                                              TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                      AGE
+service/alertmanager-operated                     ClusterIP   None             <none>        9093/TCP,9094/TCP,9094/UDP   104m
+service/monitoring-grafana                        ClusterIP   10.109.36.89     <none>        80/TCP                       105m
+service/monitoring-kube-prometheus-alertmanager   ClusterIP   10.103.51.42     <none>        9093/TCP,8080/TCP            105m
+service/monitoring-kube-prometheus-operator       ClusterIP   10.101.115.209   <none>        443/TCP                      105m
+service/monitoring-kube-prometheus-prometheus     ClusterIP   10.104.133.94    <none>        9090/TCP,8080/TCP            105m
+service/monitoring-kube-state-metrics             ClusterIP   10.98.111.116    <none>        8080/TCP                     105m
+service/monitoring-prometheus-node-exporter       ClusterIP   10.106.108.64    <none>        9100/TCP                     105m
+service/prometheus-operated                       ClusterIP   None             <none>        9090/TCP                     104m
