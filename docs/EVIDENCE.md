@@ -132,7 +132,7 @@ and
 3. Traffic batch 1 (45 s): `500s=51 200s=0` → alert state **pending**
 4. Traffic batch 2 (100 s): `500s=106 200s=0` → alert state **firing** (`activeAt: 2026-12-18T05:31:00Z`, instance state `Alerting`, evaluated value `32.60365614950324`%)
 5. `kubectl scale deployment postgres -n bookstore --replicas=1` → `GET /api/books` returned **HTTP 200**
-6. Alert returns to inactive once the 5m rate window clears (expected around `05:37Z`)
+6. Alert returned to **inactive** once the 5m rate window cleared — confirmed at `2026-12-18T05:37:44Z` (`state: inactive`, `health: ok`)
 
 ### PrometheusRule (in-cluster Prometheus alerting, `monitoring/alertrule.yaml`)
 
