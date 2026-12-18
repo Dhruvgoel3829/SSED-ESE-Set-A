@@ -1,0 +1,68 @@
+{
+  "folder": {
+    "title": "Online Bookstore",
+    "uid": "dg7m7itjwhbeob"
+  },
+  "ruleGroup": {
+    "title": "bookstore-alerts",
+    "folderUid": "dg7m7itjwhbeob",
+    "interval": 60,
+    "rules": [
+      {
+        "uid": "high-5xx-error-rate",
+        "title": "High 5xx Error Rate",
+        "condition": "C",
+        "for": "2m",
+        "noDataState": "OK",
+        "execErrState": "Error",
+        "isPaused": false,
+        "labels": {
+          "severity": "critical"
+        },
+        "annotations": {
+          "summary": "High HTTP 5xx error rate detected",
+          "description": "HTTP 5xx error rate is above 5% with minimum traffic of 0.01 req/s for 2 minutes."
+        },
+        "data": [
+          {
+            "refId": "A",
+            "queryType": "",
+            "relativeTimeRange": { "from": 600, "to": 0 },
+            "datasourceUid": "prometheus",
+            "model": {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "editorMode": "code",
+              "expr": "( ((sum(rate(http_requests_total{status_code=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_requests_total[5m])), 0.001)) * 100 ) and (sum(rate(http_requests_total[5m])) > 0.01)",
+              "instant": true,
+              "intervalMs": 1000,
+              "maxDataPoints": 43200,
+              "range": false,
+              "refId": "A"
+            }
+          },
+          {
+            "refId": "C",
+            "queryType": "",
+            "relativeTimeRange": { "from": 0, "to": 0 },
+            "datasourceUid": "-100",
+            "model": {
+              "conditions": [
+                {
+                  "evaluator": { "params": [5], "type": "gt" },
+                  "operator": { "type": "and" },
+                  "query": { "params": ["A"] },
+                  "reducer": { "params": [], "type": "last" },
+                  "type": "query"
+                }
+              ],
+              "datasource": { "type": "__expr__", "uid": "-100" },
+              "hide": false,
+              "refId": "C",
+              "type": "classic_conditions"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

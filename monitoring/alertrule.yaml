@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: bookstore-alerts
+  namespace: bookstore
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: bookstore.rules
+      rules:
+        - alert: High5xxErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{status_code=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(http_requests_total[5m])), 0.001)
+            ) * 100 > 5
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High HTTP 5xx error rate detected"
+            description: "HTTP 5xx error rate is {{ $value | printf \"%.2f\" }}% for the last 5 minutes (threshold: 5%)"
